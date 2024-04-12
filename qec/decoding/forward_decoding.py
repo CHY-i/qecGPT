@@ -37,9 +37,9 @@ er = args.er
 '''seed for sampling errors:'''
 error_seed = args.error_seed
 if c_type == 'qcc':
-    path = abspath(dirname(__file__))+'/net/app/'+l_type+'_'+n_type+'_'+c_type+'_n{}_k{}_er{}.pt'.format(n, k, er)
+    path = abspath(dirname(__file__))+'/net/code_capacity/'+n_type+'_'+c_type+'_n{}_k{}_er{}.pt'.format(n, k, er)
 else:
-    path = abspath(dirname(__file__))+'/net/app/'+l_type+'_'+n_type+'_'+c_type+'_d{}_k{}_seed{}_er{}_{}.pt'.format(d, k, seed, er, e_model)  
+    path = abspath(dirname(__file__))+'/net/code_capacity/'+n_type+'_'+c_type+'_d{}_k{}_seed{}_er{}_{}.pt'.format(d, k, seed, er, e_model)  
 
 
 

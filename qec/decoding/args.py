@@ -8,7 +8,7 @@ par_common.add_argument('-c_type', type=str, default='sur',
         help='the code type of the original code, one of the labels of code, default: %(default)s')
 par_common.add_argument('-n', type=int, default=72,
         help='the number of qubits, one of the labels of code')
-par_common.add_argument('-d', type=int, default=3,
+par_common.add_argument('-d', type=int, default=5,
         help='the distance of the original code, one of the labels of code')
 par_common.add_argument('-k', type=int, default=1,
         help='the number of logical qubits of the code, one of the labels of code, default: %(default)d')

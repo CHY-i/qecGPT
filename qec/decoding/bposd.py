@@ -8,8 +8,8 @@ from os.path import abspath, dirname
 sys.path.append(abspath(dirname(__file__)).strip('decoding'))
 from module import Loading_code, read_code, Hx_Hz, Errormodel, mod2
 
-n, d, k, seed, c_type = 72, 4, 1, 0, '3d'#args.n, args.d, args.k, args.seed, args.c_type
-trials = 100000#args.trials
+n, d, k, seed, c_type = 90, 4, 8, 0, 'qcc'#args.n, args.d, args.k, args.seed, args.c_type
+trials = 10000#args.trials
 device, dtype = 'cpu', torch.float64
 mod2 = mod2(device=device, dtype=dtype)
 
@@ -36,7 +36,7 @@ elif k==2 and c_type=='tor':
 else:
     error_rate = torch.linspace(0.01, 0.25, 20)
 L = []
-error_rate = [0.15]#torch.logspace(-2, -0.9, 10)
+error_rate = [0.12]#torch.logspace(-2, -0.9, 10)
 tt = torch.zeros(len(error_rate))
 for i in range(len(error_rate)):
     E = Errormodel(e_rate=error_rate[i])

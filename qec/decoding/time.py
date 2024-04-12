@@ -28,16 +28,16 @@ trials = 1#args.trials
 c_type, n, d, k, seed = args.c_type, args.n, args.d, args.k, args.seed
 print(n)
 '''Net Paras:'''
-l_type, n_type, e_model = 'fkl', 'made', args.e_model
+n_type, e_model = 'made', args.e_model
 er = args.er
 times = 100
 
 
 if c_type == 'qcc':
-    path = abspath(dirname(__file__))+'/net/app/'+l_type+'_'+n_type+'_'+c_type+'_n{}_k{}_er{}.pt'.format(n, k, er)
+    path = abspath(dirname(__file__))+'/net/code_capacity/'+n_type+'_'+c_type+'_n{}_k{}_er{}.pt'.format(n, k, er)
     print(path)
 else:
-    path = abspath(dirname(__file__))+'/net/app/'+l_type+'_'+n_type+'_'+c_type+'_d{}_k{}_seed{}_er{}_{}.pt'.format(d, k, seed, er, e_model)
+    path = abspath(dirname(__file__))+'/net/code_capacity/'+n_type+'_'+c_type+'_d{}_k{}_seed{}_er{}_{}.pt'.format(d, k, seed, er, e_model)
     
 error_rate=0.189
 
