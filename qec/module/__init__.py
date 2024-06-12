@@ -3,11 +3,11 @@ from .codes import Surfacecode, Sur_3D, Abstractcode, Loading_code, Toric, Rotat
 from .mod2 import mod2
 from .MADE import MADE
 from .TraDE import TraDE
-from .exact import exact, kacward
 from .utils import(
     CodeTN,
     SurfacecodeTN,
     Errormodel,
+    Data,
     PCM,
     Hx_Hz,
     generate_graph,

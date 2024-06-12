@@ -521,8 +521,8 @@ class mod2():
         while self.commute(N1, N1).sum() !=0:
             com = self.commute(N1[i], N1)
             if com.sum() !=0 :
-                #print(i)
-                #print(com)
+                # print(i)
+                # print(com)
                 idx = com.nonzero()[0].item()
                 N1[[0, i]] = N1[[i, 0]]
                 N1[[1, idx]] = N1[[idx, 1]]
@@ -531,14 +531,14 @@ class mod2():
                 N1 = N1[2:]
                 
                 com1 = self.commute(N2[0], N1)
-                #print(com1)
+                # print(com1)
                 idx1 = com1.nonzero().squeeze()
-                #print(idx1)
+                # print(idx1)
                 N1[idx1] = self.opt_prod(N1[idx1], N2[1])
-                #print(self.commute(N2[0], N1))
+                # print(self.commute(N2[0], N1))
 
                 com2 = self.commute(N2[1], N1)
-                #print(com2)
+                # print(com2)
                 idx2 = com2.nonzero().squeeze()
                 N1[idx2] = self.opt_prod(N1[idx2], N2[0])
                 #print(self.commute(N2[1], N1))

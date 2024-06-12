@@ -23,37 +23,34 @@ if args.dtype == 'float32':
 elif args.dtype == 'float64':
     dtype = torch.float64
 device = args.device
-trials = args.trials
+trials = 1#args.trials
 '''Code Paras:'''
-c_type, d, k, seed = args.c_type, args.d, args.k, args.seed
+c_type, n, d, k, seed = args.c_type, args.n, args.d, args.k, args.seed
+print(n)
 '''Net Paras:'''
-l_type, n_type, e_model = 'fkl', args.n_type, args.e_model
-save = args.save
+n_type, e_model = 'made', args.e_model
+er = args.er
 times = 100
 
 
-if e_model == 'depolarized':
-    er = args.er
-    '''seed for sampling errors:'''
-    error_seed = args.error_seed
-    path = abspath(dirname(__file__))+'/net/'+l_type+'_'+n_type+'_'+c_type+'_d{}_k{}_seed{}_er{}_mid.pt'.format(d, k, seed, er)
+if c_type == 'qcc':
+    path = abspath(dirname(__file__))+'/net/code_capacity/'+n_type+'_'+c_type+'_n{}_k{}_er{}.pt'.format(n, k, er)
+    print(path)
+else:
+    path = abspath(dirname(__file__))+'/net/code_capacity/'+n_type+'_'+c_type+'_d{}_k{}_seed{}_er{}_{}.pt'.format(d, k, seed, er, e_model)
     
 error_rate=0.189
 
 
 '''Loading Code'''
-info = read_code(d, k, seed, c_type=c_type)
+info = read_code(d, k, seed, c_type=c_type, n=n)
 Code = Loading_code(info)
 
 '''Loading Net'''
 net = torch.load(path)
 if n_type == 'made':
-    van = MADE(2*Code.n, 0, 1).to(device).to(dtype)
+    van = MADE(Code.n+k, 0, 1).to(device).to(dtype)
     van.deep_net = net.to(device).to(dtype)
-elif n_type =='trade':
-    van = net.to(device).to(dtype)
-    van.device = device
-    van.dtype = dtype
 
 mod2 = mod2(device=device, dtype=dtype)
 
@@ -63,9 +60,9 @@ mod2 = mod2(device=device, dtype=dtype)
 
 lo_rate = []
 
-if e_model == 'depolarized':
-    E = Errormodel(error_rate, e_model='depolarized')#error_rate[i]
-    errors = E.generate_error(Code.n,  m=trials, seed=error_seed).squeeze()
+if e_model == 'dep':
+    E = Errormodel(error_rate, e_model='dep')#error_rate[i]
+    errors = E.generate_error(Code.n, m=trials, seed=0).squeeze()
     syndrome = mod2.commute(errors, Code.g_stabilizer)
     pe = E.pure(Code.pure_es, syndrome, device=device, dtype=dtype)
 

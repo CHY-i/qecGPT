@@ -3,6 +3,8 @@ import numpy as np
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
+from torch.autograd import Variable
+torch.set_default_dtype(torch.float64)
 
 
 class PositionalEncoding(nn.Module):
@@ -20,6 +22,7 @@ class PositionalEncoding(nn.Module):
         return x + self.pos_embedding
 
 
+
 class LearnablePositionalEncoding(nn.Module):
     def __init__(self, n, d_model):
         super().__init__()
@@ -29,7 +32,6 @@ class LearnablePositionalEncoding(nn.Module):
 
     def forward(self, x):
         return x + self.positional_embedding(self.positions)
-
 
 class TraDE(nn.Module):
     """
@@ -103,40 +105,16 @@ class TraDE(nn.Module):
                 x[:, m+i] = torch.floor(2*s_hat[:, m+i])
         return x
 
-    def test(self):
-        res = []
-        s0 = torch.ones(1, kwargs_dict['n'], requires_grad=True).to(kwargs_dict['device']).int()
-        s = F.relu(self.fc_in(s0))
-        s = self.positional_encoding(s)
-        s.retain_grad()
-        for k in range(self.n):
-            x = self.encoder(s, mask=self.mask)
-            x = torch.sigmoid(self.fc_out(x)).squeeze(2)
-            loss = x[0, k]
-            loss.backward(retain_graph=True)
-            grad = s.grad.sum(2)
-            print(s.grad)
-            depends = (grad[0].numpy() != 0).astype(np.uint8)
-            depends_ix = list(np.where(depends)[0])
-            isok = k % self.n not in depends_ix
-            
-            res.append((len(depends_ix), k, depends_ix, isok))
-        
-            # pretty print the dependencies
-            res.sort()
-        for nl, k, ix, isok in res:
-            print("output %2d depends on inputs: %70s : %s" % (k, ix, "OK" if isok else "NOTOK"))
+    
 
 if __name__ == '__main__':
     import sys
     from os.path import abspath, dirname
     sys.path.append(abspath(dirname(__file__)).strip('module'))
     print(abspath(dirname(__file__)).strip('module'))
-    from module.exact import exact, kacward
-    from module.physical_model import Ising
-    L, dim=10, 2
+    L, dim= 4, 2
     beta = 0.8
-    device='cuda:0'
+    device='cpu'
     dtype=torch.float64
     n = L if dim==1 else L**2
 
@@ -153,39 +131,32 @@ if __name__ == '__main__':
     }
 
 
-    Is = Ising(L, beta=beta, dim=dim, device=device, dtype=dtype)
-    if dim==2:
-        Ex = kacward(L, Is.J, beta)
-        Fe = -Ex.lnZ/(beta*L*L)
-    else:
-        Ex = exact(Is.graph, Is.J, beta, device=device,dtype=dtype,seed=0)
-        Fe = -Ex.lnZ_fvs()/(beta*L)
-    print(Fe)
+    def test(trade):
+        res = []
+        s0 = torch.ones(1, kwargs_dict['n'], requires_grad=True).to(kwargs_dict['device']).int()
+        s = F.relu(trade.fc_in(s0))
+        s = trade.positional_encoding(s)
+        s.retain_grad()
+        for k in range(trade.n):
+            x = trade.encoder(s, mask=trade.mask)
+            x = torch.sigmoid(trade.fc_out(x)).squeeze(2)
+            loss = x[0, k]
+            loss.backward(retain_graph=True)
+            grad = s.grad.sum(2)
+            print(s.grad)
+            depends = (grad[0].numpy() != 0).astype(np.uint8)
+            depends_ix = list(np.where(depends)[0])
+            isok = k % trade.n not in depends_ix
+            
+            res.append((len(depends_ix), k, depends_ix, isok))
+        
+            # pretty print the dependencies
+            res.sort()
+        for nl, k, ix, isok in res:
+            print("output %2d depends on inputs: %70s : %s" % (k, ix, "OK" if isok else "NOTOK"))
+
+
 
     T = TraDE(**kwargs_dict).to(kwargs_dict['device'])
- 
-    optimizer = torch.optim.Adam(T.parameters(), lr=lr)#torch.optim.SGD(van.parameters(), lr=LR, momentum=0.9)#
-    
-    for i in range(epoch):
-        with torch.no_grad():
-            sample = T.samples(batch)
-            s = sample.reshape(sample.size(0), -1)*2 -1
-            E = Is.energy(s)
-        logp = T.log_prob(sample)
-        with torch.no_grad():
-            loss = beta * E + logp
-        loss_reinforce = torch.mean((loss - loss.mean()) * logp)
-        optimizer.zero_grad()
-        loss_reinforce.backward()
-        optimizer.step()
-        Fq = (loss.mean()/(beta*n)).cpu().item()
-    
-        #Fq_his.append(Fq)
-
-        print(i, Fq, abs((Fq-Fe)/Fe), loss.std())
-    
-    
-
-    
-    
+    test(T)
     

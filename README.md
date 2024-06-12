@@ -14,11 +14,11 @@ if k> k' , where k' is the number of logical qubits, will remove stabilizers ran
 
 ### MADE
 ```python
-python fkl_made.py -save True -c_type 'sur' --d 3 --k 1 --seed 0 -device 'cuda:0' --batch 10000 --epoch 50000 --depth 3 --width 10
+python training.py -save True -n_type 'made' -c_type 'sur' -d 3 -k 1 -seed 0 -er 0.189 -device 'cuda:0' -batch 10000 -epoch 50000 -depth 3 -width 20
 ```
 ### TraDE
 ```python
-python fkl_trade.py -save True -c_type 'sur' --d 3 --k 1 --seed 0 -device 'cuda:0' --batch 10000 --epoch 50000 --n_layers 2
+python training.py -save True -n_type 'trade' -c_type 'sur' -d 3 -k 1 -seed 0 -er 0.189 -device 'cuda:0' -batch 10000 -epoch 50000 -d_model 128 -n_heads 4 -d_ff 512 -n_layers 2 
 ```
 ## Correction
 
@@ -26,10 +26,6 @@ python fkl_trade.py -save True -c_type 'sur' --d 3 --k 1 --seed 0 -device 'cuda:
 
 ### depolarized
 ```python
-python forward_mid.py -save True -c_type 'sur' --d 3 --k 1 --seed 0  -device 'cuda:0' -n_type 'made'/'trade' -e_model 'depolarized' --trials 10000 --error_seed 10000 --er 0.189
-```
-### ising
-```python
-python forward_mid.py -save True -c_type 'sur' --d 3 --k 1 --seed 0  -device 'cuda:0' -n_type 'made' -e_model 'ising' --trials 10000 --beta 0.3 --h 1.0
+python forward_decoding.py -save True -c_type 'sur' -d 3 -k 1 -seed 0  -device 'cuda:0' -n_type 'trade' -e_model 'dep' -trials 10000 -er 0.189
 ```
 

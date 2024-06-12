@@ -8,12 +8,12 @@ from os.path import abspath, dirname
 sys.path.append(abspath(dirname(__file__)).strip('decoding'))
 from module import Loading_code, read_code, Hx_Hz, Errormodel, mod2
 
-d, k, seed, c_type = args.d, args.k, args.seed, args.c_type
-trials = args.trials
+n, d, k, seed, c_type = 90, 4, 8, 0, 'qcc'#args.n, args.d, args.k, args.seed, args.c_type
+trials = 10000#args.trials
 device, dtype = 'cpu', torch.float64
 mod2 = mod2(device=device, dtype=dtype)
 
-info = read_code(d, k, seed, c_type=c_type)
+info = read_code(d=d, k=k, seed=seed, c_type=c_type, n=n)
 code = Loading_code(info)
 n = code.n
 PCM = code.PCM.cpu().numpy()
@@ -26,9 +26,9 @@ hx, hz = hx.cpu().numpy(), hx.cpu().numpy()
 l1 = mod2.rep(code.logical_opt).int().numpy()
 l = np.zeros_like(l1)
 l[:, :n], l[:, n:] = l1[:, n:], l1[:, :n]
-print(l)
+# print(l)
 
-#error_rate = torch.linspace(0.01, 0.25, 20)#[0.01]#
+# error_rate = torch.linspace(0.01, 0.25, 20)#[0.01]#
 if k == 1 :
     error_rate = torch.linspace(0.01, 0.368, 19)
 elif k==2 and c_type=='tor':
@@ -36,6 +36,7 @@ elif k==2 and c_type=='tor':
 else:
     error_rate = torch.linspace(0.01, 0.25, 20)
 L = []
+error_rate = [0.12]#torch.logspace(-2, -0.9, 10)
 tt = torch.zeros(len(error_rate))
 for i in range(len(error_rate)):
     E = Errormodel(e_rate=error_rate[i])
@@ -51,7 +52,7 @@ for i in range(len(error_rate)):
     osd_order=7 #the osd search depth
     )
 
-    error = E.generate_error(n=code.n, m=trials, seed=0)
+    error = E.generate_error(n=code.n, m=trials, seed=10000)
     syndrome = mod2.commute(error, code.g_stabilizer)
     pe = E.pure(code.pure_es, syndrome,device=device, dtype=dtype)
     error = mod2.rep(error).squeeze().int().numpy()

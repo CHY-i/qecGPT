@@ -23,6 +23,7 @@ def code_generator(d, k, seed, c_type='sur'):
         info = read_code(d, k, seed, c_type=c_type)
         A = Loading_code(info)
         m = A.m
+        print(m, A.n)
     else:
     
         if c_type=='sur':
@@ -91,10 +92,13 @@ def qcc_generator(l, m, polynomial_a, polynomial_b):
 
 
 
-c_type='qcc'#args.c_type
+c_type=args.c_type
 if c_type == 'qcc':
-    l, m, polynomial_a, polynomial_b = 12, 12, [3, 2, 7], [3, 1, 2]
+    l, m, polynomial_a, polynomial_b = 15, 3, [9, 1, 2], [0, 2, 7]
     qcc_generator(l, m, polynomial_a, polynomial_b)
 else:
     d, k, seed = args.d, args.k, args.seed
     code_generator(d, k, seed, c_type=c_type)
+
+# sur = Surfacecode(3)
+# print(mod2.Schmidt(sur.logical_opt))

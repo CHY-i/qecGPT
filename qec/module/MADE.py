@@ -1,15 +1,18 @@
+
+import math
 import numpy as np
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
 from torch.autograd import Variable
-import matplotlib.pyplot as plt
 torch.set_default_dtype(torch.float64)
+
+
 
 class MaskedLinear(nn.Linear):
     """ same as Linear except has a configurable mask on the weights """
     
-    def __init__(self, n, in_features, out_features, self_connection=True, bias=True, residual=False):
+    def __init__(self, n, in_features, out_features, self_connection=True, bias=True):
         '''n: 自旋个数,
            n*in: 总的输入个数,
            n*out: 总的输出个数,
@@ -25,26 +28,22 @@ class MaskedLinear(nn.Linear):
         self.weight.data *= self.mask
         if n !=1 :
             self.weight.data *= torch.sqrt(self.mask.numel() / self.mask.sum())
-        self.residual = residual
     def forward(self, input):
-        if self.residual == False:
             return F.linear(input, self.weight*self.mask, self.bias)
-        elif self.residual == True:
-            return F.linear(input, self.weight*self.mask, self.bias) + input
 
-class LearnablePositionalEncoding(nn.Module):
-    def __init__(self, n):
-        super().__init__()
-        self.positional_encoding = nn.Linear(n, n)
-        positions = torch.arange(n)
-        self.register_buffer('positions', positions)
+
+    
+class ResBlock(nn.Module):
+    def __init__(self, block):
+        super(ResBlock, self).__init__()
+        self.block = block
 
     def forward(self, x):
-        return x + self.positional_encoding(self.positions)
+        return x + self.block(x)
 
 
 class MADE(nn.Module):
-    def __init__(self, n, depth, width, activator='tanh'):
+    def __init__(self, n, depth, width, activator='tanh', residual=False):
         '''
             n: 自旋个数，为网络的输入输出神经元个数
             depth: 网络深度
@@ -60,7 +59,7 @@ class MADE(nn.Module):
             self.activator = nn.ReLU()
         elif activator=='sigmoid':
             self.activator = nn.Sigmoid()
-
+        self.residual=residual
         self.construction(width, depth)
 
 
@@ -73,7 +72,7 @@ class MADE(nn.Module):
             ])
         for i in range(depth):
             self.deep_net.extend([
-                MaskedLinear(n, width, width, True, True, residual=False),
+                MaskedLinear(n, width, width, True, True),
                 self.activator,
                 ])
         if width != 1:
@@ -82,19 +81,24 @@ class MADE(nn.Module):
                 self.activator,
                 ])
         self.deep_net.pop()
-        self.deep_net.extend([nn.Sigmoid(),])
-        self.deep_net = nn.Sequential(*self.deep_net)
+        if self.residual == False:
+            self.deep_net.extend([nn.Sigmoid(),])
+            self.deep_net = nn.Sequential(*self.deep_net)
+        else:
+            self.deep_net = [ResBlock(nn.Sequential(*self.deep_net))]
+            self.deep_net.extend([nn.Sigmoid(),])
+            self.deep_net = nn.Sequential(*self.deep_net)
         
             
 
     def forward(self, x):
-        #if self.residual==False:
         return self.deep_net(x)
-        # elif self.residual==True:
-        #     x1 = self.deep_net(x)
-        #     RLinear = MaskedLinear(self.n, self.width, 1, True, True).to(x.device, x.dtype)
-        #     x2 = F.sigmoid(RLinear.forward(x1, x))
-        #     return x2
+        # if self.residual == False:
+        #     return self.deep_net(x)
+        # else:
+        #     x = torch.cat((torch.ones(x.size(0), 1, device=x.device), x[:, :-1]), dim=1)
+        #     return self.deep_net(x)
+       
 
     def partial_forward(self, n_s, condition, device, dtype, k=1):
         with torch.no_grad():
@@ -104,7 +108,7 @@ class MADE(nn.Module):
                 m = condition.size(0)
             x = torch.zeros(n_s, self.n, device=device, dtype=dtype)
             x[:, :m] = condition
-            for i in range(2*k):
+            for i in range(int(2*k)):
                 s_hat = self.forward(x)
                 x[:, m+i] = torch.floor(2*s_hat[:, m+i]) * 2 - 1
         return x
@@ -142,10 +146,11 @@ class MADE(nn.Module):
     
 
     def log_prob(self, samples):
+        a = 1e-30
         s = self.forward(samples)
         mask = (samples + 1)/2
         mask = mask.view(mask.shape[0], - 1)
-        log_p = (torch.log(s) * mask + torch.log(1 - s) * (1 - mask)).sum(dim=1)
+        log_p = (torch.log(s+a) * mask + torch.log(1 - s+a) * (1 - mask)).sum(dim=1)
         return log_p
     
     def partial_logp(self, samples, m):
@@ -185,47 +190,48 @@ class MADE(nn.Module):
             print("output %2d depends on inputs: %70s : %s" % (k, ix, "OK" if isok else "NOTOK"))
 
 
+
+
+
+
     
-
-
-
-
-if __name__ == '__main__':
-    import sys
-    from os.path import abspath, dirname
-    sys.path.append(abspath(dirname(__file__)).strip('module'))
-    print(abspath(dirname(__file__)).strip('module'))
-    from module.exact import exact, kacward
-    from module.physical_model import Ising
-
-    L = 4
-    beta = 0.4406868
-    device='cuda:0'
-    dtype=torch.float64
-
-    Is = Ising(L, beta=beta, dim=2, device=device, dtype=dtype)
-    Ex = kacward(L, Is.J, beta)
-    Fe = -Ex.lnZ/(beta*L*L)
-    print(Fe)
-    batch, epoch, lr = 10000, 2000, 0.01
-    depth, width = 0, 1
-    van = MADE(L*L, depth, width).to(device)
-
-    optimizer = torch.optim.Adam(van.parameters(), lr=lr)#torch.optim.SGD(van.parameters(), lr=LR, momentum=0.9)#
-    
-    for i in range(epoch):
-        with torch.no_grad():
-            sample = van.samples(batch, L*L, device=device, dtype=dtype, max_sampling=False)
-            s = sample.reshape(sample.size(0), -1)#*2 -1
-            E = Is.energy(s)
-        logp = van.log_prob(sample)
-        with torch.no_grad():
-            loss = beta * E + logp
-        loss_reinforce = torch.mean((loss - loss.mean()) * logp)
-        optimizer.zero_grad()
-        loss_reinforce.backward()
-        optimizer.step()
-        Fq = (loss.mean()/(beta*L*L)).cpu().item()
         #Fq_his.append(Fq)
+    
+    
 
-        print(i, Fe, Fq, abs((Fq-Fe)/Fe))
+
+    # import sys
+    # from os.path import abspath, dirname
+    # sys.path.append(abspath(dirname(__file__)).strip('module'))
+    # print(abspath(dirname(__file__)).strip('module'))
+    # from module.physical_model import Ising
+
+    # L = 4
+    # beta = 0.4406868
+    # device='cpu'
+    # dtype=torch.float64
+
+    # Is = Ising(L, beta=beta, dim=2, device=device, dtype=dtype)
+    # batch, epoch, lr = 10000, 2000, 0.01
+    # depth, width = 0, 1
+    # van = MADE(L*L, depth, width, residual=True).to(device)
+    # # print(van.deep_net)
+    # # van.test()
+    # optimizer = torch.optim.Adam(van.parameters(), lr=lr)#torch.optim.SGD(van.parameters(), lr=LR, momentum=0.9)#
+    
+    # for i in range(epoch):
+    #     with torch.no_grad():
+    #         sample = van.samples(batch, L*L, device=device, dtype=dtype, max_sampling=False)
+    #         s = sample.reshape(sample.size(0), -1)#*2 -1
+    #         E = Is.energy(s)
+    #     logp = van.log_prob(sample)
+    #     with torch.no_grad():
+    #         loss = beta * E + logp
+    #     loss_reinforce = torch.mean((loss - loss.mean()) * logp)
+    #     optimizer.zero_grad()
+    #     loss_reinforce.backward()
+    #     optimizer.step()
+    #     Fq = (loss.mean()/(beta*L*L)).cpu().item()
+    #     print(Fq)
+    #     # Fq_his.append(Fq)
+

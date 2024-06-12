@@ -34,7 +34,8 @@ class Abstractcode():
     '''
     def __init__(self, g_stabilizer, intype='xyz', complete=True):
         if intype == 'xyz':
-            self.g_stabilizer = g_stabilizer
+            reduce_g = mod2.xyz(mod2.indep(PCM(g_stabilizer)))
+            self.g_stabilizer = reduce_g#g_stabilizer
             self.PCM = PCM(self.g_stabilizer)
         elif intype == 'bin':
             self.g_stabilizer = PCM_to_Stabilizer(g_stabilizer)
@@ -68,7 +69,10 @@ class Abstractcode():
         Hx, Hz = Hx_Hz(self.g_stabilizer)
         x = mod2.kernel(Hz)
         z = mod2.kernel(Hx)*2
+        # print(mod2.commute(x, z).sum())
+        
         lx_lz = mod2.Schmidt(torch.vstack([x, z]))
+        # print(lx_lz)
         L =torch.vstack(lx_lz)
         return L
 
@@ -77,7 +81,7 @@ class Abstractcode():
         k = self.n-self.m
         b = torch.eye(self.m)
         errors = error_solver(self.PCM, b)
-        #print(errors)
+        # print(errors)
         if mod2.commute(errors, self.logical_opt).sum() == 0:
             return errors
         else:
@@ -285,7 +289,7 @@ class Toric():
         self.m = 2*d**2 - 2
 
         g = self.get_generators_of_stabilizers()
-        self.PCM = mod2.L_indep(PCM(g))
+        self.PCM = mod2.indep(PCM(g))
         self.g_stabilizer = PCM_to_Stabilizer(self.PCM)
 
     def get_generators_of_stabilizers(self):
@@ -325,7 +329,7 @@ class Sur_3D():
         info = torch.load(abspath(dirname(__file__))+'/3d_sc/3d_sc_d{}.pt'.format(d))
         
         g = torch.cat([info[0], info[1]*2], dim=0)
-        self.PCM = mod2.L_indep(PCM(g))
+        self.PCM = mod2.indep(PCM(g))
         self.n = g.size(1)
         self.m = self.n-1
         self.g_stabilizer = PCM_to_Stabilizer(self.PCM)
@@ -391,13 +395,13 @@ if __name__ == '__main__':
     from module.utils import PCM, Errormodel, Hx_Hz, exact_config
     from copy import deepcopy
     import numpy as np
-    S = Toric(3)
-    a = S.PCM
-    print(a.size(0)) 
-    b = mod2.rank(a)
-    print(b)
-    c = mod2.L_indep(a)
-    print(c.size(0))
+    # S = Toric(3)
+    # a = S.PCM
+    # print(a.size(0)) 
+    # b = mod2.rank(a)
+    # print(b)
+    # c = mod2.L_indep(a)
+    # print(c.size(0))
     # d=7
     # T = Toric(d=d)#Sur_3D(d=d)#
     # code = Abstractcode(T.g_stabilizer)

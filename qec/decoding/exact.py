@@ -66,7 +66,7 @@ def Multi_MLD(d, trials, code, error_rate, device, dtype, seed, t=0):
     '''
     E1 is the error model of generate tensor netwroks, the error rate may not same as E
     '''
-    if d<=3:
+    if d<=9:
         cos = []
         elist = []
         for i in range(2**len(L)):
@@ -112,10 +112,10 @@ def Multi_MLD(d, trials, code, error_rate, device, dtype, seed, t=0):
 if __name__ =='__main__':
     import time
     multi = True#False#
-    device, dtype = 'cuda:3', torch.float64
-    trials = 10000
-    c_type='ldpc'
-    d, k, seed = 4, 3, 0
+    device, dtype = 'cuda:4', torch.float64
+    trials = 100000
+    c_type='rsur'
+    d, k, seed = 9, 1, 0
     t_p = 1000
     error_seed = 10000
     
@@ -124,7 +124,7 @@ if __name__ =='__main__':
     mod2 = mod2(device=device, dtype=dtype)
 
     #error_rate = torch.linspace(0, 0.3, 30)
-    error_rate = torch.linspace(0.01, 0.25, 20)#[0.189]#
+    error_rate = torch.logspace(-1.5, -0.5, 10)#[0.189]#
     #error_rate = torch.linspace(0.01, 0.368, 19)
     lo_rate = []
     t=torch.zeros(len(error_rate))
@@ -140,5 +140,5 @@ if __name__ =='__main__':
         print((t1-t0)/trials)
     print(t.mean().item(), t.std().item())
     print(lo_rate)
-    torch.save((lo_rate, t), abspath(dirname(__file__))+'/lo_rate/'+c_type+'_d{}_k{}_seed{}_exact_{}.pt'.format(d, k, seed, error_seed))
+    # torch.save((lo_rate, t), abspath(dirname(__file__))+'/lo_rate/'+c_type+'_d{}_k{}_seed{}_exact_{}.pt'.format(d, k, seed, error_seed))
     #torch.save((lo_rate, t), abspath(dirname(__file__))+'/lo_rate/'+c_type+'_d{}_k{}_seed{}_exact_{}_1.pt'.format(d, k, seed, error_seed))
